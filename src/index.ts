@@ -1,4 +1,4 @@
-import express, { Request, Response } from "express";
+import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
 import sequelize from "./config/database";
@@ -18,12 +18,12 @@ app.use('/public', express.static('public'));
 // Agrupador de rutas
 app.use('/api', indexRoutes);
 
-const PORT = process.env.PORT || 4000;
-
-sequelize.sync({ alter: true }).then(() => {
+sequelize.sync().then(() => {
   console.log("✅ Base de datos conectada");
-  const PORT = Number(process.env.PORT) || 4000;
-  app.listen(PORT, '0.0.0.0',() => {
+
+  const PORT = Number(process.env.PORT) || 8080;
+
+  app.listen(PORT, "0.0.0.0", () => {
     console.log(`Servidor corriendo en http://localhost:${PORT}`);
   });
 }).catch(err => console.error("❌ Error al conectar BD:", err));

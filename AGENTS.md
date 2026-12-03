@@ -1,2 +1,2 @@
 # Convenciones
-Seguir FinanzaPro Backend V2: arquitectura por capas, controllers y routes por rol, lógica de negocio en services, modelos en models. Mantener contratos HTTP y esquema existente salvo requerimiento explícito. No guardar secretos. Ejecutar npm run build antes de integrar.
+Arquitectura por capas y roles estilo FinanzaPro V2. Conservar contratos y diseño de producción. No guardar secretos. Validar compilación antes de publicar.

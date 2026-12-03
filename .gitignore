@@ -1,22 +1,5 @@
-# Archivos de entorno
+node_modules/
+dist/
 .env
-
-# Dependencias
-/node_modules
-
-# Builds
-/dist
-/build
-
-# Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Editor
-.vscode
-.idea
-
-# Sistema
-.DS_Store
-Thumbs.db
+.env.local
+*.log

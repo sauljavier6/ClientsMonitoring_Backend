@@ -50,6 +50,25 @@ export default class User extends Model {
   })
   declare State: boolean;
 
+  @Column({
+    type: DataType.BOOLEAN,
+    allowNull: true,
+    defaultValue: true,
+  })
+  declare IsWhatsapp: boolean;
+
+  @Column({
+    type: DataType.STRING,
+    allowNull: false,
+  })
+  declare MotivoCompra: string;
+
+  @Column({
+    type: DataType.STRING,
+    allowNull: false,
+  })
+  declare Sucursal: string;
+
   @HasMany(() => Ticket)
   Ticket?: Ticket[];
 }
