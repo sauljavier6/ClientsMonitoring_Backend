@@ -5,6 +5,7 @@ import sequelize from "./config/database";
 import indexRoutes from './routes/index';
 import morgan from 'morgan';
 
+import { initCampaigns } from "./routes/campaigns";
 dotenv.config();
 
 const app = express();
@@ -18,7 +19,7 @@ app.use('/public', express.static('public'));
 // Agrupador de rutas
 app.use('/api', indexRoutes);
 
-sequelize.sync().then(() => {
+sequelize.sync().then(initCampaigns).then(() => {
   console.log("✅ Base de datos conectada");
 
   const PORT = Number(process.env.PORT) || 8080;
