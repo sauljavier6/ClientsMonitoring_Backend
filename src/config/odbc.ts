@@ -6,7 +6,7 @@ export async function getNetSuiteConnection() {
   if (!NS_ODBC_DSN || !NS_ODBC_USER || !NS_ODBC_PASSWORD) throw new Error("Configuración NetSuite ODBC incompleta");
   const esc=(v:string)=>/[;{}]|^\s|\s$/.test(v)?"{"+v.replace(/}/g,"}}")+"}":v;
   try {
-    return await odbc.connect(`DSN=${esc(NS_ODBC_DSN)};UID=${esc(NS_ODBC_USER)};PWD=${esc(NS_ODBC_PASSWORD)};`);
+    return await odbc.connect({connectionString:`DSN=${esc(NS_ODBC_DSN)};UID=${esc(NS_ODBC_USER)};PWD=${esc(NS_ODBC_PASSWORD)};`,loginTimeout:20,connectionTimeout:30});
   } catch(error) {
     const e=error as {message?:string;odbcErrors?:{state?:string;code?:number;message?:string}[]};
     const redact=(v:string)=>[NS_ODBC_PASSWORD,NS_ODBC_USER].reduce((s,secret)=>s.split(secret).join('[REDACTED]'),v);

@@ -32,12 +32,18 @@ campaigns.post('/login',limit,async(req,res)=>{const username=String(req.body.us
 campaigns.post('/register',limit,async(req,res)=>{
  const email=String(req.body.email||'').trim().toLowerCase(),password=String(req.body.password||'');
  if(email.length>254||!/^\S+@\S+\.\S+$/.test(email)||password.length<12||password.length>256){res.status(400).json({message:'Correo válido y contraseña de 12 caracteres como mínimo'});return;}
- const conn=await getNetSuiteConnection();let employees:Record<string,unknown>[];
- try{employees=(await conn.query<Record<string,unknown>>("SELECT TOP 2 id, firstname, lastname, email FROM Employee WHERE isinactive='F' AND LOWER(email)=?",[email])).map(row=>Object.fromEntries(Object.entries(row).map(([k,v])=>[k.toLowerCase(),v])));}finally{await conn.close();}
+ console.log('[REGISTRO] Conectando a NetSuite...');
+ const started=Date.now();
+ const conn=await getNetSuiteConnection();
+ console.log('[REGISTRO] ODBC conectado',Date.now()-started,'ms');
+ let employees:Record<string,unknown>[];
+ try{console.log('[REGISTRO] Consultando empleado');employees=(await conn.query<Record<string,unknown>>("SELECT TOP 2 id, firstname, lastname, email FROM Employee WHERE isinactive='F' AND LOWER(email)=?",[email])).map(row=>Object.fromEntries(Object.entries(row).map(([k,v])=>[k.toLowerCase(),v])));;console.log('[REGISTRO] Consulta finalizada',employees.length,'resultados',Date.now()-started,'ms');}finally{await conn.close();console.log('[REGISTRO] ODBC cerrado');}
  if(employees.length!==1||!Number.isSafeInteger(Number(employees[0].id))||Number(employees[0].id)<=0){res.status(422).json({message:'No se encontró un empleado activo único con ese correo'});return;}
  const emp=employees[0];
+ console.log('[REGISTRO] Guardando solicitud en PostgreSQL');
  const rows=await select("INSERT INTO marketing_users(username,password_hash,role,active,employee_id,employee_name,approval_status) VALUES($1,$2,'viewer',false,$3,$4,'pending') ON CONFLICT DO NOTHING RETURNING id",[email,await passwordHash(password),Number(emp.id),[emp.firstname,emp.lastname].filter(Boolean).join(' ')]);
  if(!rows.length){res.status(409).json({message:'Ya existe una solicitud o cuenta'});return;}
+ console.log('[REGISTRO] Solicitud guardada');
  res.status(201).json({message:'Solicitud enviada. El administrador debe verificar tu identidad y aprobarla.'});
 });
 campaigns.get('/me',adminOnly,(_req,res)=>{res.json(res.locals.user);});
