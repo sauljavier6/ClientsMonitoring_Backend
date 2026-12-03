@@ -3,7 +3,7 @@ import { Request, Response } from "express";
 import User from "../../models/User";
 import { Op } from 'sequelize';
 import Ticket from "../../models/Ticket";
-import { querySqlServer, sql } from '../../config/sqlServerClient';
+import { findNetSuiteTicket } from "../../services/ticket.service";
 
 export async function getUserByTelefono(req: Request, res: Response) {
   try {
@@ -51,14 +51,8 @@ export async function createUser(req: Request, res: Response) {
 
     }
 
-    const ticketResult = await querySqlServer(
-      `SELECT TRAH_INVOICE_CODE Barra, STORE_ID Sucursal, TRAH_TOTAL_AMT Total, TRAH_START_DATETIME Fecha, TRAH_TOTAL_ITEM_QTY Articulos 
-      FROM TRANS_HEADER 
-      WHERE TRAH_INVOICE_CODE = @ticket`, 
-      [
-        { name: 'ticket', type: sql.VarChar, value: NumeroTicket }
-      ]
-    );
+    const ticket = await findNetSuiteTicket(NumeroTicket);
+    const ticketResult = ticket ? [ticket] : [];
 
     if (!ticketResult || ticketResult.length === 0) {
       return res.status(200).json({ message: "⚠️ Ticket no válido" });
