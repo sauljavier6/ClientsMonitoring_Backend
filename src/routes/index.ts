@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import formClienteRoutes from './formClienteRoutes';
-import flyerRoutes from './flyerRoutes';
+import formClienteRoutes from './customers/formClienteRoutes';
+import flyerRoutes from './admin/flyerRoutes';
 
 const router = Router();
 

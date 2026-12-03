@@ -1,9 +1,9 @@
 // src/controllers/userController.ts
 import { Request, Response } from "express";
-import User from "../models/User";
+import User from "../../models/User";
 import { Op } from 'sequelize';
-import Ticket from "../models/Ticket";
-import { querySqlServer, sql } from '../config/sqlServerClient';
+import Ticket from "../../models/Ticket";
+import { querySqlServer, sql } from '../../config/sqlServerClient';
 
 export async function getUserByTelefono(req: Request, res: Response) {
   try {

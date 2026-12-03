@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import Flyer from '../models/Flyer';
+import Flyer from '../../models/Flyer';
 
 
 export async function updateFlyer(req: Request, res: Response) {

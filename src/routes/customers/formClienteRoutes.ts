@@ -1,6 +1,6 @@
 // src/routes/authRoutes.ts
 import express from 'express';
-import { getUserByTelefono, createUser } from '../controllers/userController';
+import { getUserByTelefono, createUser } from '../../controllers/customer/userController';
 
 const router = express.Router();
 
