@@ -6,7 +6,7 @@ import { QueryTypes } from 'sequelize';
 import db from '../config/database';
 import { getNetSuiteConnection } from '../config/odbc';
 import { findNetSuiteTicket } from '../services/ticket.service';
-import { evaluateRules } from '../services/campaigns/rules';
+import { diagnoseRules } from '../services/campaigns/rules';
 export const campaigns = Router();
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 const derive=(password:string,salt:string)=>new Promise<Buffer>((resolve,reject)=>scrypt(password,salt,64,(err,key)=>err?reject(err):resolve(key)));
@@ -73,6 +73,20 @@ campaigns.post('/admin/:id/duplicate',adminOnly,writeOnly,async(req,res)=>{const
 
 const active="status='published' AND starts<= (now() AT TIME ZONE 'America/Tijuana')::date AND ends>= (now() AT TIME ZONE 'America/Tijuana')::date";
 campaigns.get('/public',async(_req,res)=>{res.json(await select('SELECT id,name,description,starts,ends,terms FROM marketing_campaigns WHERE '+active));});
-async function validate(id:string,ticket:string){if(!/^\d{25}$/.test(ticket))return null;const [c]=await select('SELECT * FROM marketing_campaigns WHERE id=$1 AND '+active,[id]);if(!c)return null;const t=await findNetSuiteTicket(ticket);if(!t||!evaluateRules(c.rules,t))return null;const date=t.Fecha.toISOString().slice(0,10);if(date<String(c.starts).slice(0,10)||date>String(c.ends).slice(0,10))return null;return {ticket:t,rules:c.rules,terms:c.terms};}
-campaigns.post('/public/:id/validate',limit,async(req,res)=>{const v=await validate(String(req.params.id),String(req.body.ticket||''));if(!v){res.status(422).json({message:'Ticket no válido para esta promoción'});return;}res.json({ok:true});});
-campaigns.post('/public/:id/register',limit,async(req,res)=>{const b=req.body;if(typeof b.name!=='string'||!b.name.trim()||!/^\d{10}$/.test(String(b.phone))||!/^\S+@\S+\.\S+$/.test(String(b.email))||typeof b.whatsapp!=='boolean'||b.accepted!==true){res.status(400).json({message:'Completa los datos y acepta los términos'});return;}const ticket=String(b.ticket||''),id=String(req.params.id);const v=await validate(id,ticket);if(!v){res.status(422).json({message:'Ticket no válido para esta promoción'});return;}const rows=await select('INSERT INTO marketing_entries(campaign_id,ticket,customer,snapshot) SELECT id,$2,$3::jsonb,$4::jsonb FROM marketing_campaigns WHERE id=$1 AND '+active+' AND rules=$5::jsonb AND terms=$6 ON CONFLICT(campaign_id,ticket) DO NOTHING RETURNING id',[id,ticket,JSON.stringify({name:b.name,phone:b.phone,email:b.email,whatsapp:b.whatsapp,motive:String(b.motive||'')}),JSON.stringify(v),JSON.stringify(v.rules),v.terms]);if(!rows.length){res.status(409).json({message:'Ticket ya registrado o campaña modificada'});return;}res.json({folio:rows[0].id});});
+async function validate(id:string,ticket:string){
+ const reject=(code:string,message:string)=>{console.log('[CAMPAÑAS] Validación rechazada',{campaign:id,code});return {ok:false as const,code,message};};
+ if(!/^\d{25}$/.test(ticket))return reject('FORMAT','Ingresa los 25 dígitos del ticket.');
+ const [c]=await select('SELECT *,starts::text AS start_day,ends::text AS end_day FROM marketing_campaigns WHERE id=$1 AND '+active,[id]);
+ if(!c)return reject('INACTIVE','La promoción no está vigente.');
+ const t=await findNetSuiteTicket(ticket);
+ if(!t)return reject('NOT_FOUND','No encontramos el ticket en NetSuite.');
+ const date=t.Fecha.toISOString().slice(0,10);
+ const checks=diagnoseRules(c.rules,t);
+ console.log('[CAMPAÑAS] Diagnóstico',{campaign:id,date,starts:c.start_day,ends:c.end_day,branch:t.Sucursal,total:t.Total,items:t.Items,rules:c.rules,checks});
+ if(date<c.start_day||date>c.end_day)return reject('DATE','La fecha de compra está fuera del periodo válido de la promoción.');
+ const failure=checks.find(x=>!x.ok);
+ if(failure)return reject(failure.code,failure.message);
+ return {ok:true as const,value:{ticket:t,rules:c.rules,terms:c.terms}};
+}
+campaigns.post('/public/:id/validate',limit,async(req,res)=>{try{const v=await validate(String(req.params.id),String(req.body.ticket||''));if(!v.ok){res.status(422).json({message:v.message,code:v.code});return;}res.json({ok:true});}catch(e){console.error('[CAMPAÑAS] Error consultando ticket',e);res.status(503).json({message:'No fue posible consultar el ticket. Intenta nuevamente.'});}});
+campaigns.post('/public/:id/register',limit,async(req,res)=>{const b=req.body;if(typeof b.name!=='string'||!b.name.trim()||!/^\d{10}$/.test(String(b.phone))||!/^\S+@\S+\.\S+$/.test(String(b.email))||typeof b.whatsapp!=='boolean'||b.accepted!==true){res.status(400).json({message:'Completa los datos y acepta los términos'});return;}const ticket=String(b.ticket||''),id=String(req.params.id);const result=await validate(id,ticket);if(!result.ok){res.status(422).json({message:result.message,code:result.code});return;}const v=result.value;const rows=await select('INSERT INTO marketing_entries(campaign_id,ticket,customer,snapshot) SELECT id,$2,$3::jsonb,$4::jsonb FROM marketing_campaigns WHERE id=$1 AND '+active+' AND rules=$5::jsonb AND terms=$6 ON CONFLICT(campaign_id,ticket) DO NOTHING RETURNING id',[id,ticket,JSON.stringify({name:b.name,phone:b.phone,email:b.email,whatsapp:b.whatsapp,motive:String(b.motive||'')}),JSON.stringify(v),JSON.stringify(v.rules),v.terms]);if(!rows.length){res.status(409).json({message:'Ticket ya registrado o campaña modificada'});return;}res.json({folio:rows[0].id});});
