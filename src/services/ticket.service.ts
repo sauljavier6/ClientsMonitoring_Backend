@@ -16,6 +16,6 @@ export async function findNetSuiteTicket(ticket: string) {
   const total = Number(h.total), fecha = new Date(String(h.fecha));
   const articulos = items.reduce((sum,l) => sum + Math.abs(Number(l.quantity)),0);
   if (!code || h.total == null || !Number.isFinite(total) || !Number.isInteger(articulos) || !Number.isFinite(fecha.getTime())) throw new Error("Datos de ticket no válidos");
-  return { Sucursal: code, Total: total, Fecha: fecha, Articulos: articulos };
+  return { Sucursal: code, Total: total, Fecha: fecha, Articulos: articulos, Items: items.map(i => ({id:Number(i.itemid),quantity:Math.abs(Number(i.quantity))})) };
  } finally { await conn.close(); }
 }
