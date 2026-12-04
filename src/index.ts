@@ -12,6 +12,7 @@ const app = express();
 app.use(morgan('dev'));
 const origins=(process.env.FRONTEND_ORIGINS||'http://localhost:5173').split(',').map(s=>s.trim());
 app.use(cors({origin:(origin,cb)=>cb(null,!origin||origins.includes(origin))}));
+app.use('/api/campaigns/admin', express.json({limit:'3mb'}));
 app.use(express.json());
 
 // 🔥 Aquí expones la carpeta de imágenes
