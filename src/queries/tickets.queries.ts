@@ -5,7 +5,7 @@ export const ticketHeaderQuery = `
 `;
 export const ticketLinesQuery = `
  SELECT tl.location AS locationid, l.name AS locationname, tl.quantity AS quantity,
- tl.item AS itemid, tl.mainline AS mainline, tl.taxline AS taxline
+ tl.item AS itemid, tl.mainline AS mainline, tl.taxline AS taxline, tl.iscogs AS iscogs
  FROM TransactionLine tl LEFT JOIN Location l ON l.id = tl.location
- WHERE tl.transaction = ?
+ WHERE tl.transaction = ? AND tl.iscogs = 'F'
 `;
